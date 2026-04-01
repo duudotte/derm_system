@@ -1,0 +1,3021 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DermPDF - Sistema de Orientações Dermatológicas</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --cor-primaria: #c69d6b;
+            --cor-primaria-hover: #b8935f;
+            --cor-primaria-light: rgba(198, 157, 107, 0.1);
+            --cor-fundo: #f8f9fa;
+            --cor-borda: #e9ecef;
+            --cor-texto: #333;
+            --cor-texto-claro: #666;
+            --cor-sucesso: #28a745;
+            --cor-perigo: #dc3545;
+            --cor-warning: #ffc107;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--cor-primaria), var(--cor-primaria-hover));
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 60%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.05);
+            transform: rotate(35deg);
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: var(--cor-fundo);
+            border-bottom: 2px solid var(--cor-borda);
+            overflow-x: auto;
+            scrollbar-width: none;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-tab {
+            flex: 1;
+            min-width: 150px;
+            padding: 18px 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--cor-texto-claro);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .nav-tab::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 3px;
+            background: var(--cor-primaria);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateX(-50%);
+        }
+
+        .nav-tab:hover {
+            background: var(--cor-primaria-light);
+            color: var(--cor-primaria);
+        }
+
+        .nav-tab.active {
+            color: var(--cor-primaria);
+            background: white;
+        }
+
+        .nav-tab.active::after {
+            width: 100%;
+        }
+
+        .content {
+            padding: 40px;
+            min-height: 600px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--cor-texto);
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--cor-borda);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--cor-primaria);
+            box-shadow: 0 0 0 4px var(--cor-primaria-light);
+        }
+
+        .textarea {
+            min-height: 120px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--cor-primaria), var(--cor-primaria-hover));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(198, 157, 107, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d, #5a6268);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--cor-sucesso), #218838);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--cor-perigo), #c82333);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--cor-warning), #e0a800);
+            color: white;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: var(--cor-fundo);
+            border-radius: 15px;
+            padding: 25px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--cor-primaria);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(198, 157, 107, 0.2);
+        }
+
+        .card h3 {
+            color: var(--cor-primaria);
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid var(--cor-borda);
+            transition: all 0.3s ease;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .product-card:hover {
+            border-color: var(--cor-primaria);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .product-card img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-info h3 {
+            color: var(--cor-primaria);
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .product-info p {
+            color: var(--cor-texto-claro);
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .product-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed var(--cor-primaria);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: var(--cor-primaria-light);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            background: rgba(198, 157, 107, 0.15);
+            border-color: var(--cor-primaria-hover);
+            transform: scale(1.02);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-area p:first-child {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .preview-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 12px;
+            margin-top: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Rotina Section Styles */
+        .periodo-container {
+            background: linear-gradient(135deg, var(--cor-fundo), white);
+            border: 2px solid var(--cor-borda);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .periodo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--cor-borda);
+        }
+
+        .periodo-header h3 {
+            color: var(--cor-primaria);
+            font-size: 1.5em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .passo-container {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .passo-container:hover {
+            border-color: var(--cor-primaria);
+            box-shadow: 0 5px 15px rgba(198, 157, 107, 0.15);
+        }
+
+        .passo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .passo-header strong {
+            font-size: 1.2em;
+            color: var(--cor-primaria);
+        }
+
+        .produtos-no-passo-lista {
+            margin-top: 15px;
+        }
+
+        .produto-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--cor-fundo);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .produto-item:hover {
+            background: var(--cor-primaria-light);
+            transform: translateX(5px);
+        }
+
+        .autocomplete-container {
+            position: relative;
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid var(--cor-borda);
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .autocomplete-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--cor-borda);
+            transition: all 0.2s ease;
+        }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-item:hover {
+            background: var(--cor-primaria-light);
+            padding-left: 20px;
+        }
+
+        /* Modal Preview */
+        .modal-preview {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content-preview {
+            background: #525659;
+            border-radius: 20px;
+            width: 90vw;
+            height: 90vh;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header-preview {
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            border-bottom: 2px solid #6c757d;
+            background: linear-gradient(135deg, #4a4d50, #3a3d40);
+        }
+
+        .modal-header-preview h3 {
+            font-size: 1.5em;
+            font-weight: 300;
+        }
+
+        .modal-body-preview {
+            flex: 1;
+            overflow: auto;
+            padding: 30px;
+            background: #6c757d;
+        }
+
+        #preview-render-area {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 20mm;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
+            color: #333;
+        }
+
+        .modal-footer-preview {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            border-top: 2px solid var(--cor-borda);
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: white;
+            border-radius: 12px;
+            padding: 18px 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            border-left: 5px solid var(--cor-primaria);
+            z-index: 10001;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 400px;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            border-left-color: var(--cor-sucesso);
+        }
+
+        .toast.error {
+            border-left-color: var(--cor-perigo);
+        }
+
+        .toast.warning {
+            border-left-color: var(--cor-warning);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+
+        .editor-container {
+            background: linear-gradient(135deg, var(--cor-fundo), white);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid var(--cor-borda);
+        }
+
+        .editor-container h3 {
+            color: var(--cor-primaria);
+            margin-bottom: 25px;
+            font-size: 1.4em;
+        }
+
+        .editor-container h4 {
+            color: var(--cor-texto);
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.success {
+            background: var(--cor-sucesso);
+            color: white;
+        }
+
+        .status-badge.warning {
+            background: var(--cor-warning);
+            color: white;
+        }
+
+        .status-badge.danger {
+            background: var(--cor-perigo);
+            color: white;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--cor-borda);
+            border-radius: 50%;
+            border-top-color: var(--cor-primaria);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .nav-tab {
+                min-width: 130px;
+                font-size: 13px;
+                padding: 15px 10px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .product-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .product-card img {
+                margin: 0 auto;
+            }
+
+            .modal-content-preview {
+                width: 95vw;
+                height: 95vh;
+            }
+
+            #preview-render-area {
+                width: 100%;
+                padding: 10mm;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+            }
+
+            .container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+
+        /* Smooth scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--cor-fundo);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--cor-primaria);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--cor-primaria-hover);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 DermPDF</h1>
+            <p>Sistema Profissional de Orientações Dermatológicas</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="mostrarSecao('configuracao')">⚙️ Configuração</button>
+            <button class="nav-tab" onclick="mostrarSecao('paginas-padrao')">📝 Páginas Padrão</button>
+            <button class="nav-tab" onclick="mostrarSecao('cadastro')">➕ Cadastro de Produtos</button>
+            <button class="nav-tab" onclick="mostrarSecao('editor')">✏️ Editor de Produtos</button>
+            <button class="nav-tab" onclick="mostrarSecao('gerador')">📄 Gerar Orientação</button>
+            <button class="nav-tab" onclick="mostrarSecao('historico')">📂 Histórico</button>
+        </div>
+
+        <!-- Barra de Ferramentas de Gerenciamento -->
+        <div
+            style="background: #f8f9fa; padding: 10px 20px; border-bottom: 1px solid #e9ecef; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; gap: 10px;">
+                <button onclick="criarBackupManual()" class="btn btn-secondary"
+                    style="padding: 8px 15px; font-size: 13px;">
+                    💾 Backup
+                </button>
+                <button onclick="exportarDados()" class="btn btn-secondary" style="padding: 8px 15px; font-size: 13px;">
+                    📤 Exportar
+                </button>
+                <button onclick="document.getElementById('import-file-main').click()" class="btn btn-secondary"
+                    style="padding: 8px 15px; font-size: 13px;">
+                    📥 Importar
+                </button>
+                <input type="file" id="import-file-main" style="display: none;" accept=".json,.dpdf"
+                    onchange="importarDados(this.files[0])">
+            </div>
+            <div id="storage-status" style="font-size: 13px; color: #666;">
+                <!-- Status do armazenamento será mostrado aqui -->
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Seção Configuração -->
+            <div id="configuracao" class="section active">
+                <h2 style="margin-bottom: 30px; color: var(--cor-primaria);">⚙️ Configurações do Sistema</h2>
+                <form onsubmit="salvarConfiguracao(event)">
+                    <div class="grid">
+                        <div class="card">
+                            <h3>👨‍⚕️ Dados Profissionais</h3>
+                            <div class="form-group">
+                                <label for="nome-profissional">Nome do Profissional</label>
+                                <input type="text" id="nome-profissional" class="form-control"
+                                    placeholder="Dr(a). Seu Nome Completo" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="crm-profissional">CRM</label>
+                                <input type="text" id="crm-profissional" class="form-control" placeholder="CRM/UF 12345"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="especializacao">Especialização</label>
+                                <input type="text" id="especializacao" class="form-control" placeholder="Dermatologia"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="conselho-profissional">Conselho/Sociedade</label>
+                                <input type="text" id="conselho-profissional" class="form-control"
+                                    placeholder="Membro da SBD">
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>🏢 Dados da Clínica</h3>
+                            <div class="form-group">
+                                <label for="nome-clinica">Nome da Clínica</label>
+                                <input type="text" id="nome-clinica" class="form-control"
+                                    placeholder="Nome da sua clínica" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="endereco-clinica">Endereço</label>
+                                <input type="text" id="endereco-clinica" class="form-control"
+                                    placeholder="Rua, nº, Bairro - Cidade/UF" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="telefone-clinica">Telefone</label>
+                                <input type="tel" id="telefone-clinica" class="form-control"
+                                    placeholder="(XX) XXXXX-XXXX" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="email-clinica">Email</label>
+                                <input type="email" id="email-clinica" class="form-control"
+                                    placeholder="contato@clinica.com" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 30px;">
+                        <h3>🖼️ Logo da Clínica</h3>
+                        <div class="upload-area" onclick="document.getElementById('upload-logo').click()">
+                            <input type="file" id="upload-logo" accept="image/png, image/jpeg"
+                                onchange="handleImageUpload(this, 'logo')">
+                            <p>📷</p>
+                            <p>Clique para fazer upload do logo</p>
+                            <p style="font-size: 13px; color: var(--cor-texto-claro);">Recomendado: 400x150px (formato
+                                retangular)</p>
+                        </div>
+                        <img id="preview-logo" class="preview-image" style="display: none; margin: 20px auto;">
+                    </div>
+
+                    <div style="text-align: center; margin-top: 40px;">
+                        <button type="submit" class="btn btn-primary">💾 Salvar Configurações</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Seção Páginas Padrão -->
+            <div id="paginas-padrao" class="section">
+                <h2 style="margin-bottom: 30px; color: var(--cor-primaria);">📝 Editor de Páginas Padrão</h2>
+                <form onsubmit="salvarConteudoPaginas(event)">
+                    <!-- Editor Protetor Solar -->
+                    <div class="editor-container">
+                        <h3>☀️ Página: Orientações de Protetor Solar</h3>
+                        <div class="grid">
+                            <div>
+                                <h4>👩 Conteúdo para Mulheres</h4>
+                                <div class="form-group">
+                                    <label for="protetor-mulher-reaplicacao">Texto sobre Reaplicação</label>
+                                    <textarea id="protetor-mulher-reaplicacao" class="form-control textarea"
+                                        rows="6"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Imagens Ilustrativas</label>
+                                    <div class="upload-area"
+                                        onclick="document.getElementById('protetor-mulher-img1').click()">
+                                        <input type="file" id="protetor-mulher-img1" accept="image/*"
+                                            onchange="handleImageUpload(this, 'protetor-mulher-img1')">
+                                        <p>📷</p>
+                                        <p>Upload de Imagem</p>
+                                    </div>
+                                    <img id="preview-protetor-mulher-img1" class="preview-image" style="display:none;">
+                                </div>
+                            </div>
+                            <div>
+                                <h4>👨 Conteúdo para Homens</h4>
+                                <div class="form-group">
+                                    <label for="protetor-homem-reaplicacao">Texto sobre Reaplicação</label>
+                                    <textarea id="protetor-homem-reaplicacao" class="form-control textarea"
+                                        rows="6"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Imagem Ilustrativa</label>
+                                    <div class="upload-area"
+                                        onclick="document.getElementById('protetor-homem-img1').click()">
+                                        <input type="file" id="protetor-homem-img1" accept="image/*"
+                                            onchange="handleImageUpload(this, 'protetor-homem-img1')">
+                                        <p>📷</p>
+                                        <p>Upload de Imagem</p>
+                                    </div>
+                                    <img id="preview-protetor-homem-img1" class="preview-image" style="display:none;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editor Quantidades -->
+                    <div class="editor-container">
+                        <h3>💧 Página: Guia de Quantidades de Skincare</h3>
+                        <div id="editor-quantidades-container">
+                            <!-- Campos serão gerados dinamicamente -->
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 40px;">
+                        <button type="submit" class="btn btn-primary">💾 Salvar Conteúdo das Páginas</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Seção Cadastro -->
+            <div id="cadastro" class="section">
+                <h2 id="cadastro-titulo" style="margin-bottom: 30px; color: var(--cor-primaria);">➕ Cadastrar Novo
+                    Produto</h2>
+                <form onsubmit="salvarProduto(event)">
+                    <div class="form-group">
+                        <label for="nome-produto">Nome do Produto</label>
+                        <input type="text" id="nome-produto" class="form-control" placeholder="Ex: Vitamina C 10%"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label>Imagem do Produto</label>
+                        <div class="upload-area" onclick="document.getElementById('upload-imagem').click()">
+                            <input type="file" id="upload-imagem" accept="image/png, image/jpeg"
+                                onchange="handleImageUpload(this, 'produto')">
+                            <p>🖼️</p>
+                            <p>Clique para fazer upload da imagem</p>
+                            <p style="font-size: 13px; color: var(--cor-texto-claro);">Recomendado: 300x300px (formato
+                                quadrado)</p>
+                        </div>
+                        <img id="preview-produto" class="preview-image" style="display: none;">
+                    </div>
+                    <div class="form-group">
+                        <label for="descricao-produto">Descrição do Produto</label>
+                        <textarea id="descricao-produto" class="form-control textarea" required
+                            placeholder="Descreva as características principais do produto, seus benefícios e indicações..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="orientacao-produto">Orientação de Uso</label>
+                        <textarea id="orientacao-produto" class="form-control textarea" required
+                            placeholder="Como usar o produto, frequência de aplicação, cuidados especiais, observações importantes..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 15px;">
+                        <button type="submit" class="btn btn-primary">💾 Salvar Produto</button>
+                        <button type="button" class="btn btn-secondary" onclick="limparFormularioProduto()">🗑️ Limpar
+                            Formulário</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Seção Editor -->
+            <div id="editor" class="section">
+                <h2 style="margin-bottom: 30px; color: var(--cor-primaria);">✏️ Produtos Cadastrados</h2>
+                <div id="lista-produtos"></div>
+            </div>
+
+            <!-- Seção Gerador -->
+            <div id="gerador" class="section">
+                <h2 style="margin-bottom: 30px; color: var(--cor-primaria);">📄 Gerar Nova Orientação</h2>
+
+                <div class="card">
+                    <h3>👤 Dados do Paciente</h3>
+                    <div class="grid">
+                        <div class="form-group">
+                            <label for="nome-paciente">Nome do Paciente</label>
+                            <input type="text" id="nome-paciente" class="form-control"
+                                placeholder="Nome completo do paciente" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="genero-paciente">Gênero</label>
+                            <select id="genero-paciente" class="form-control">
+                                <option value="feminino">Feminino</option>
+                                <option value="masculino">Masculino</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="idade-paciente">Idade</label>
+                            <input type="number" id="idade-paciente" class="form-control" min="0" max="120"
+                                placeholder="Idade">
+                        </div>
+                        <div class="form-group">
+                            <label for="data-orientacao">Data da Orientação</label>
+                            <input type="date" id="data-orientacao" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+
+                <h3
+                    style="color: var(--cor-primaria); margin: 30px 0 20px; border-bottom: 2px solid var(--cor-borda); padding-bottom: 10px;">
+                    🌟 Rotina de Skincare Personalizada
+                </h3>
+
+                <div id="rotina-container"></div>
+
+                <div style="margin-top: 25px; display: flex; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="adicionarPeriodo('Manhã')">☀️ Adicionar Manhã</button>
+                    <button class="btn btn-secondary" onclick="adicionarPeriodo('Tarde')">🌤️ Adicionar Tarde</button>
+                    <button class="btn btn-secondary" onclick="adicionarPeriodo('Noite')">🌙 Adicionar Noite</button>
+                </div>
+
+                <!-- Sistema de Templates -->
+                <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                    <h4 style="color: var(--cor-primaria);">📋 Templates de Rotina</h4>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <select id="template-select" class="form-control" style="flex: 1;">
+                            <option value="">Selecione um template...</option>
+                        </select>
+                        <button onclick="carregarTemplate()" class="btn btn-secondary">Carregar</button>
+                        <button onclick="salvarComoTemplate()" class="btn btn-primary">Salvar Atual</button>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 30px;">
+                    <label for="observacoes-gerais">📝 Observações Adicionais</label>
+                    <textarea id="observacoes-gerais" class="form-control textarea" rows="5"
+                        placeholder="Insira aqui observações gerais, cuidados especiais, recomendações extras..."></textarea>
+                </div>
+
+                <div class="card" style="margin-top: 30px;">
+                    <h3>📑 Páginas Adicionais</h3>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="incluir-protetor" checked>
+                        <label for="incluir-protetor">Incluir orientações de Protetor Solar</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="incluir-quantidades" checked>
+                        <label for="incluir-quantidades">Incluir guia de Quantidades de Skincare</label>
+                    </div>
+                </div>
+
+                <div
+                    style="text-align: center; margin-top: 40px; display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;">
+                    <button onclick="mostrarPreviewPDF()" class="btn btn-warning">👁️ Visualizar PDF</button>
+                    <button onclick="salvarELimparOrientacao()" class="btn btn-success">💾 Salvar e Limpar</button>
+                    <button onclick="gerarPDF(true)" class="btn btn-primary">📥 Gerar e Baixar PDF</button>
+                </div>
+            </div>
+
+            <!-- Seção Histórico -->
+            <div id="historico" class="section">
+                <h2 style="margin-bottom: 30px; color: var(--cor-primaria);">📂 Histórico de Orientações</h2>
+                <div id="lista-historico"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Preview do PDF -->
+    <div id="modal-preview" class="modal-preview">
+        <div class="modal-content-preview">
+            <div class="modal-header-preview">
+                <h3>👁️ Preview da Orientação</h3>
+                <button onclick="fecharPreviewModal()"
+                    style="background:none; border:none; color:white; font-size: 28px; cursor:pointer; padding: 0; width: 40px; height: 40px;">✕</button>
+            </div>
+            <div class="modal-body-preview">
+                <div id="preview-render-area">
+                    <!-- Preview do PDF será renderizado aqui -->
+                </div>
+            </div>
+            <div class="modal-footer-preview">
+                <button onclick="fecharPreviewModal()" class="btn btn-secondary">Fechar</button>
+                <button onclick="gerarPDF(true)" class="btn btn-primary">📥 Baixar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Storage Manager Script -->
+    <script src="dermpdf-storage-manager.js"></script>
+
+    <script>
+        // ==========================================
+        // VARIÁVEIS GLOBAIS E ESTADO DA APLICAÇÃO
+        // ==========================================
+        let configuracao = {};
+        let produtos = [];
+        let produtoEditandoId = null;
+        let imagemProdutoAtual = null;
+        let rotina = {};
+        let conteudoPaginas = {};
+
+        // ==========================================
+        // INICIALIZAÇÃO DO SISTEMA
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Verificar se o Storage Manager está carregado
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                console.log('✅ Storage Manager carregado - usando persistência avançada');
+                inicializarComStorageManager();
+            } else {
+                console.log('⚠️ Storage Manager não encontrado - usando localStorage básico');
+                inicializarSistema();
+            }
+        });
+
+        function inicializarComStorageManager() {
+            // Limpar dados corrompidos se necessário
+            try {
+                DermPDFStorageAPI.checkIntegrity();
+            } catch (e) {
+                console.log('Limpando dados corrompidos...');
+                localStorage.removeItem('dermpdf_backups');
+            }
+
+            carregarConfiguracaoAvancada();
+            carregarProdutosAvancado();
+            carregarConteudoPaginasAvancado();
+            carregarListaProdutosEditor();
+            carregarHistoricoAvancado();
+            carregarListaTemplates();
+
+            document.getElementById('data-orientacao').valueAsDate = new Date();
+            mostrarSecao('configuracao');
+            popularEditorPaginas();
+            atualizarStatusArmazenamento();
+
+            // Configurar listeners para auto-save
+            document.addEventListener('input', () => {
+                if (typeof DermPDFStorageAPI !== 'undefined') {
+                    DermPDFStorageAPI.markDirty();
+                }
+            });
+
+            console.log('✨ DermPDF iniciado com Storage Manager!');
+        }
+
+        function inicializarSistema() {
+            carregarConfiguracao();
+            carregarProdutos();
+            carregarConteudoPaginas();
+            carregarListaProdutosEditor();
+            carregarHistorico();
+
+            // Define data atual no formulário
+            document.getElementById('data-orientacao').valueAsDate = new Date();
+
+            // Mostra seção inicial
+            mostrarSecao('configuracao');
+
+            // Inicializa editor de páginas padrão
+            popularEditorPaginas();
+        }
+
+        // ==========================================
+        // NAVEGAÇÃO E CONTROLE DE UI
+        // ==========================================
+        function mostrarSecao(secaoId) {
+            // Remove classe active de todas as seções e tabs
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+
+            // Adiciona classe active na seção e tab selecionadas
+            document.getElementById(secaoId).classList.add('active');
+            document.querySelector(`.nav-tab[onclick="mostrarSecao('${secaoId}')"]`).classList.add('active');
+
+            // Ações específicas por seção
+            if (secaoId === 'editor') {
+                carregarListaProdutosEditor();
+            } else if (secaoId === 'cadastro' && !produtoEditandoId) {
+                limparFormularioProduto();
+            } else if (secaoId === 'historico') {
+                carregarHistorico();
+            }
+        }
+
+        function mostrarToast(mensagem, tipo = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${tipo}`;
+
+            const icon = tipo === 'success' ? '✅' : tipo === 'error' ? '❌' : '⚠️';
+            toast.innerHTML = `<span style="font-size: 1.5em;">${icon}</span> <span>${mensagem}</span>`;
+
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('show'), 10);
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        function fecharPreviewModal() {
+            const modal = document.getElementById('modal-preview');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // ==========================================
+        // SEÇÃO: CONFIGURAÇÃO
+        // ==========================================
+        function salvarConfiguracao(event) {
+            event.preventDefault();
+
+            configuracao = {
+                nomeProfissional: document.getElementById('nome-profissional').value,
+                crmProfissional: document.getElementById('crm-profissional').value,
+                especializacao: document.getElementById('especializacao').value,
+                conselhoProfissional: document.getElementById('conselho-profissional').value,
+                nomeClinica: document.getElementById('nome-clinica').value,
+                enderecoClinica: document.getElementById('endereco-clinica').value,
+                telefoneClinica: document.getElementById('telefone-clinica').value,
+                emailClinica: document.getElementById('email-clinica').value,
+                logo: configuracao.logo || null
+            };
+
+            // Usar Storage Manager se disponível
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                DermPDFStorageAPI.save('config', configuracao);
+                DermPDFStorageAPI.markDirty();
+            } else {
+                localStorage.setItem('dermpdf_config', JSON.stringify(configuracao));
+            }
+
+            mostrarToast('Configurações salvas com sucesso!', 'success');
+        }
+
+        function carregarConfiguracao() {
+            const configSalva = localStorage.getItem('dermpdf_config');
+            if (configSalva) {
+                configuracao = JSON.parse(configSalva);
+                preencherCamposConfiguracao();
+            }
+        }
+
+        function carregarConfiguracaoAvancada() {
+            configuracao = DermPDFStorageAPI.load('config') || {};
+            preencherCamposConfiguracao();
+        }
+
+        function preencherCamposConfiguracao() {
+            if (configuracao.nomeProfissional) {
+                document.getElementById('nome-profissional').value = configuracao.nomeProfissional || '';
+                document.getElementById('crm-profissional').value = configuracao.crmProfissional || '';
+                document.getElementById('especializacao').value = configuracao.especializacao || '';
+                document.getElementById('conselho-profissional').value = configuracao.conselhoProfissional || '';
+                document.getElementById('nome-clinica').value = configuracao.nomeClinica || '';
+                document.getElementById('endereco-clinica').value = configuracao.enderecoClinica || '';
+                document.getElementById('telefone-clinica').value = configuracao.telefoneClinica || '';
+                document.getElementById('email-clinica').value = configuracao.emailClinica || '';
+
+                if (configuracao.logo) {
+                    const preview = document.getElementById('preview-logo');
+                    preview.src = configuracao.logo;
+                    preview.style.display = 'block';
+                }
+            }
+        }
+
+        // ==========================================
+        // SEÇÃO: PÁGINAS PADRÃO
+        // ==========================================
+        function carregarConteudoPaginas() {
+            const salvo = localStorage.getItem('dermpdf_paginas_padrao');
+            if (salvo) {
+                conteudoPaginas = JSON.parse(salvo);
+            } else {
+                // Conteúdo padrão inicial
+                conteudoPaginas = {
+                    protetor: {
+                        feminino: {
+                            reaplicacao: 'Pode reaplicar com o mesmo protetor solar líquido, mas vou te deixar opções abaixo de outros protetores solares que facilitam na hora de reaplicar ou quando está em uso de maquiagem. Para reaplicação do protetor não é necessário lavar o rosto, pode reaplicar por cima da maquiagem.',
+                            img1: null
+                        },
+                        masculino: {
+                            reaplicacao: 'Pode reaplicar com o mesmo protetor solar líquido, mas vou te deixar opções abaixo de outros protetores solares que facilitam na hora de reaplicar. Para reaplicação do protetor não é necessário lavar o rosto.',
+                            img1: null
+                        }
+                    },
+                    quantidades: [
+                        {
+                            id: 'gel',
+                            titulo: 'GEL DE LIMPEZA',
+                            quantidade: 'Usar a quantidade equivalente a uma MOEDA DE 5 CENTAVOS',
+                            desc: 'O necessário para limpar a pele sem ressecar. Massageie suavemente e enxágue bem. DICA: Para não esquecer da limpeza, deixe o sabonete dentro do box.',
+                            imagem: null
+                        },
+                        {
+                            id: 'serum',
+                            titulo: 'SÉRUM',
+                            quantidade: 'Usar a quantidade equivalente a 2-3 gotas para face',
+                            desc: '(Aplicar 1 gota na testa e 1 gota em cada bochecha e espalhar). Usar 2 gotas para pescoço e colo. Séruns são concentrados! Poucas gotas bastam para espalhar no rosto todo e garantir os benefícios.',
+                            imagem: null
+                        },
+                        {
+                            id: 'hidratante',
+                            titulo: 'HIDRATANTE EM CREME',
+                            quantidade: 'Usar a quantidade equivalente a uma MOEDA DE 10 CENTAVOS',
+                            desc: 'Se o creme tiver embalagem em pump: Aplicar 1 PUMP. O bastante para hidratar sem pesar! Espalhe uniformemente e espere absorver antes do próximo passo.',
+                            imagem: null
+                        },
+                        {
+                            id: 'olhos',
+                            titulo: 'CREME PARA ÁREA DOS OLHOS',
+                            quantidade: 'Usar a quantidade equivalente a UM GRÃO DE ARROZ para cada olho',
+                            desc: 'A pele dessa região é delicada, então menos é mais! Aplique com o dedo anelar, dando leves batidinhas.',
+                            imagem: null
+                        },
+                        {
+                            id: 'retinol',
+                            titulo: 'RETINOL',
+                            quantidade: 'Usar a quantidade equivalente a um GRÃO DE ERVILHA',
+                            desc: 'Mais do que isso pode irritar a pele! Comece usando 2x por semana e sempre finalize com hidratante.',
+                            imagem: null
+                        }
+                    ]
+                };
+            }
+        }
+
+        function carregarConteudoPaginasAvancado() {
+            conteudoPaginas = DermPDFStorageAPI.load('paginas_padrao') || {
+                protetor: {
+                    feminino: {
+                        reaplicacao: 'Pode reaplicar com o mesmo protetor solar líquido, mas vou te deixar opções abaixo de outros protetores solares que facilitam na hora de reaplicar ou quando está em uso de maquiagem. Para reaplicação do protetor não é necessário lavar o rosto, pode reaplicar por cima da maquiagem.',
+                        img1: null
+                    },
+                    masculino: {
+                        reaplicacao: 'Pode reaplicar com o mesmo protetor solar líquido, mas vou te deixar opções abaixo de outros protetores solares que facilitam na hora de reaplicar. Para reaplicação do protetor não é necessário lavar o rosto.',
+                        img1: null
+                    }
+                },
+                quantidades: [
+                    {
+                        id: 'gel',
+                        titulo: 'GEL DE LIMPEZA',
+                        quantidade: 'Usar a quantidade equivalente a uma MOEDA DE 5 CENTAVOS',
+                        desc: 'O necessário para limpar a pele sem ressecar. Massageie suavemente e enxágue bem. DICA: Para não esquecer da limpeza, deixe o sabonete dentro do box.',
+                        imagem: null
+                    },
+                    {
+                        id: 'serum',
+                        titulo: 'SÉRUM',
+                        quantidade: 'Usar a quantidade equivalente a 2-3 gotas para face',
+                        desc: '(Aplicar 1 gota na testa e 1 gota em cada bochecha e espalhar). Usar 2 gotas para pescoço e colo. Séruns são concentrados! Poucas gotas bastam para espalhar no rosto todo e garantir os benefícios.',
+                        imagem: null
+                    },
+                    {
+                        id: 'hidratante',
+                        titulo: 'HIDRATANTE EM CREME',
+                        quantidade: 'Usar a quantidade equivalente a uma MOEDA DE 10 CENTAVOS',
+                        desc: 'Se o creme tiver embalagem em pump: Aplicar 1 PUMP. O bastante para hidratar sem pesar! Espalhe uniformemente e espere absorver antes do próximo passo.',
+                        imagem: null
+                    },
+                    {
+                        id: 'olhos',
+                        titulo: 'CREME PARA ÁREA DOS OLHOS',
+                        quantidade: 'Usar a quantidade equivalente a UM GRÃO DE ARROZ para cada olho',
+                        desc: 'A pele dessa região é delicada, então menos é mais! Aplique com o dedo anelar, dando leves batidinhas.',
+                        imagem: null
+                    },
+                    {
+                        id: 'retinol',
+                        titulo: 'RETINOL',
+                        quantidade: 'Usar a quantidade equivalente a um GRÃO DE ERVILHA',
+                        desc: 'Mais do que isso pode irritar a pele! Comece usando 2x por semana e sempre finalize com hidratante.',
+                        imagem: null
+                    }
+                ]
+            };
+        }
+
+        function popularEditorPaginas() {
+            // Popular campos de protetor solar
+            if (conteudoPaginas.protetor) {
+                document.getElementById('protetor-mulher-reaplicacao').value = conteudoPaginas.protetor.feminino.reaplicacao || '';
+                document.getElementById('protetor-homem-reaplicacao').value = conteudoPaginas.protetor.masculino.reaplicacao || '';
+
+                // Carregar imagens se existirem
+                if (conteudoPaginas.protetor.feminino.img1) {
+                    const preview = document.getElementById('preview-protetor-mulher-img1');
+                    if (preview) {
+                        preview.src = conteudoPaginas.protetor.feminino.img1;
+                        preview.style.display = 'block';
+                    }
+                }
+
+                if (conteudoPaginas.protetor.masculino.img1) {
+                    const preview = document.getElementById('preview-protetor-homem-img1');
+                    if (preview) {
+                        preview.src = conteudoPaginas.protetor.masculino.img1;
+                        preview.style.display = 'block';
+                    }
+                }
+            }
+
+            // Popular editor de quantidades
+            const container = document.getElementById('editor-quantidades-container');
+            container.innerHTML = '';
+
+            conteudoPaginas.quantidades.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.style.marginBottom = '20px';
+                div.innerHTML = `
+                    <h4 style="color: var(--cor-primaria); margin-bottom: 15px;">${item.titulo}</h4>
+                    <div class="form-group">
+                        <label for="qtd-${item.id}-quantidade">Quantidade Recomendada</label>
+                        <input type="text" id="qtd-${item.id}-quantidade" class="form-control" value="${item.quantidade}">
+                    </div>
+                    <div class="form-group">
+                        <label for="qtd-${item.id}-desc">Descrição e Dicas</label>
+                        <textarea id="qtd-${item.id}-desc" class="form-control textarea" rows="3">${item.desc}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Imagem Ilustrativa</label>
+                        <div class="upload-area" onclick="document.getElementById('qtd-${item.id}').click()">
+                            <input type="file" id="qtd-${item.id}" accept="image/*" onchange="handleImageUpload(this, 'qtd-${item.id}')">
+                            <p>📷</p>
+                            <p>Upload de Imagem</p>
+                        </div>
+                        <img id="preview-qtd-${item.id}" class="preview-image" style="display:${item.imagem ? 'block' : 'none'};" src="${item.imagem || ''}">
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function salvarConteudoPaginas(event) {
+            event.preventDefault();
+
+            // Salvar conteúdo de protetor solar
+            conteudoPaginas.protetor.feminino.reaplicacao = document.getElementById('protetor-mulher-reaplicacao').value;
+            conteudoPaginas.protetor.masculino.reaplicacao = document.getElementById('protetor-homem-reaplicacao').value;
+
+            // As imagens já foram salvas no handleImageUpload
+
+            // Salvar conteúdo de quantidades
+            conteudoPaginas.quantidades.forEach(item => {
+                item.quantidade = document.getElementById(`qtd-${item.id}-quantidade`).value;
+                item.desc = document.getElementById(`qtd-${item.id}-desc`).value;
+                // As imagens já foram salvas no handleImageUpload
+            });
+
+            // Usar Storage Manager se disponível
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                DermPDFStorageAPI.save('paginas_padrao', conteudoPaginas);
+                DermPDFStorageAPI.markDirty();
+            } else {
+                localStorage.setItem('dermpdf_paginas_padrao', JSON.stringify(conteudoPaginas));
+            }
+
+            mostrarToast('Conteúdo das páginas padrão salvo com sucesso!', 'success');
+        }
+
+        // ==========================================
+        // SEÇÃO: PRODUTOS
+        // ==========================================
+        function salvarProduto(event) {
+            event.preventDefault();
+
+            const nome = document.getElementById('nome-produto').value;
+            const descricao = document.getElementById('descricao-produto').value;
+            const orientacao = document.getElementById('orientacao-produto').value;
+            const imagem = imagemProdutoAtual;
+
+            if (produtoEditandoId) {
+                // Editando produto existente
+                const index = produtos.findIndex(p => p.id === produtoEditandoId);
+                if (index > -1) {
+                    produtos[index] = {
+                        ...produtos[index],
+                        nome,
+                        descricao,
+                        orientacao,
+                        imagem
+                    };
+                }
+                mostrarToast('Produto atualizado com sucesso!', 'success');
+            } else {
+                // Criando novo produto
+                const novoProduto = {
+                    id: `prod_${Date.now()}`,
+                    nome,
+                    descricao,
+                    orientacao,
+                    imagem
+                };
+                produtos.push(novoProduto);
+                mostrarToast('Produto cadastrado com sucesso!', 'success');
+            }
+
+            // Salvar usando Storage Manager se disponível
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                DermPDFStorageAPI.save('produtos', produtos);
+                DermPDFStorageAPI.markDirty();
+            } else {
+                localStorage.setItem('dermpdf_produtos', JSON.stringify(produtos));
+            }
+
+            limparFormularioProduto();
+            carregarListaProdutosEditor();
+            mostrarSecao('editor');
+        }
+
+        function carregarProdutos() {
+            const produtosSalvos = localStorage.getItem('dermpdf_produtos');
+            if (produtosSalvos) {
+                produtos = JSON.parse(produtosSalvos);
+            } else {
+                // Produtos exemplo padrão
+                produtos = [
+                    {
+                        id: "prod_1",
+                        nome: "Retinol",
+                        imagem: null,
+                        descricao: "O retinol é um derivado da vitamina A com potente ação renovadora celular, antioxidante e estimuladora de colágeno. Melhora linhas finas, textura da pele, poros dilatados e manchas superficiais.",
+                        orientacao: "Usar à noite, de 2 a 3 vezes por semana (iniciar em dias alternados e aumentar gradualmente). Após a limpeza da pele e com ela completamente seca, aplique uma pequena quantidade no rosto todo, evitando áreas sensíveis como olhos, cantos do nariz e boca."
+                    },
+                    {
+                        id: "prod_2",
+                        nome: "Vitamina C",
+                        imagem: null,
+                        descricao: "Antioxidante potente que combate os radicais livres, uniformiza o tom da pele, melhora a luminosidade e auxilia na prevenção do envelhecimento.",
+                        orientacao: "Usar diariamente pela manhã. Após a limpeza, aplique de 3 a 5 gotas no rosto seco e espalhe suavemente."
+                    },
+                    {
+                        id: "prod_3",
+                        nome: "Niacinamida",
+                        imagem: null,
+                        descricao: "Forma ativa da vitamina B3, com ação anti-inflamatória, clareadora, calmante e reguladora da oleosidade. Indicada para todos os tipos de pele, inclusive acneicas e sensíveis.",
+                        orientacao: "Usar uma ou duas vezes ao dia (manhã e/ou noite). Após a limpeza, aplique uma camada fina sobre a pele limpa e seca."
+                    },
+                    {
+                        id: "prod_4",
+                        nome: "Cicaplast Baume B5 (La Roche-Posay)",
+                        imagem: null,
+                        descricao: "Bálsamo multirreparador com pantenol (vitamina B5), madecassoside e agentes antibacterianos. Acalma, repara e protege a barreira cutânea.",
+                        orientacao: "Usar 1 a 2 vezes ao dia ou conforme necessidade. Aplique uma camada fina sobre a área sensibilizada."
+                    },
+                    {
+                        id: "prod_5",
+                        nome: "Protetor Solar Anthelios FPS 50+",
+                        imagem: null,
+                        descricao: "Protetor solar de alta cobertura e proteção, com cor universal e ativos dermatológicos. Combina procerad e niacinamida para ajudar na uniformização do tom da pele.",
+                        orientacao: "Usar todos os dias pela manhã, com reaplicação a cada 3 horas em exposição contínua ao sol. Aplique sobre o rosto seco como último passo da rotina matinal."
+                    }
+                ];
+                localStorage.setItem('dermpdf_produtos', JSON.stringify(produtos));
+            }
+        }
+
+        function carregarProdutosAvancado() {
+            produtos = DermPDFStorageAPI.load('produtos') || [];
+            if (produtos.length === 0) {
+                // Carregar produtos padrão
+                produtos = [
+                    {
+                        id: "prod_1",
+                        nome: "Retinol",
+                        imagem: null,
+                        descricao: "O retinol é um derivado da vitamina A com potente ação renovadora celular, antioxidante e estimuladora de colágeno. Melhora linhas finas, textura da pele, poros dilatados e manchas superficiais.",
+                        orientacao: "Usar à noite, de 2 a 3 vezes por semana (iniciar em dias alternados e aumentar gradualmente). Após a limpeza da pele e com ela completamente seca, aplique uma pequena quantidade no rosto todo, evitando áreas sensíveis como olhos, cantos do nariz e boca."
+                    },
+                    {
+                        id: "prod_2",
+                        nome: "Vitamina C",
+                        imagem: null,
+                        descricao: "Antioxidante potente que combate os radicais livres, uniformiza o tom da pele, melhora a luminosidade e auxilia na prevenção do envelhecimento.",
+                        orientacao: "Usar diariamente pela manhã. Após a limpeza, aplique de 3 a 5 gotas no rosto seco e espalhe suavemente."
+                    },
+                    {
+                        id: "prod_3",
+                        nome: "Niacinamida",
+                        imagem: null,
+                        descricao: "Forma ativa da vitamina B3, com ação anti-inflamatória, clareadora, calmante e reguladora da oleosidade. Indicada para todos os tipos de pele, inclusive acneicas e sensíveis.",
+                        orientacao: "Usar uma ou duas vezes ao dia (manhã e/ou noite). Após a limpeza, aplique uma camada fina sobre a pele limpa e seca."
+                    },
+                    {
+                        id: "prod_4",
+                        nome: "Cicaplast Baume B5 (La Roche-Posay)",
+                        imagem: null,
+                        descricao: "Bálsamo multirreparador com pantenol (vitamina B5), madecassoside e agentes antibacterianos. Acalma, repara e protege a barreira cutânea.",
+                        orientacao: "Usar 1 a 2 vezes ao dia ou conforme necessidade. Aplique uma camada fina sobre a área sensibilizada."
+                    },
+                    {
+                        id: "prod_5",
+                        nome: "Protetor Solar Anthelios FPS 50+",
+                        imagem: null,
+                        descricao: "Protetor solar de alta cobertura e proteção, com cor universal e ativos dermatológicos. Combina procerad e niacinamida para ajudar na uniformização do tom da pele.",
+                        orientacao: "Usar todos os dias pela manhã, com reaplicação a cada 3 horas em exposição contínua ao sol. Aplique sobre o rosto seco como último passo da rotina matinal."
+                    }
+                ];
+                DermPDFStorageAPI.save('produtos', produtos);
+            }
+        }
+
+        function carregarListaProdutosEditor() {
+            const container = document.getElementById('lista-produtos');
+            if (!container) return;
+
+            if (produtos.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-claro);">Nenhum produto cadastrado ainda.</p>';
+                return;
+            }
+
+            container.innerHTML = produtos.map(p => `
+                <div class="product-card">
+                    <img src="${p.imagem || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2U5ZWNlZiIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTgiIGZpbGw9IiM2Yzc1N2QiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPlNlbSBpbWFnZW08L3RleHQ+Cjwvc3ZnPg=='}" alt="${p.nome}">
+                    <div class="product-info">
+                        <h3>${p.nome}</h3>
+                        <p><strong>Descrição:</strong> ${p.descricao}</p>
+                        <p><strong>Orientação de Uso:</strong> ${p.orientacao}</p>
+                        <div class="product-actions">
+                            <button class="btn btn-secondary" onclick="editarProduto('${p.id}')">✏️ Editar</button>
+                            <button class="btn btn-danger" onclick="excluirProduto('${p.id}')">🗑️ Excluir</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editarProduto(id) {
+            const produto = produtos.find(p => p.id === id);
+            if (!produto) return;
+
+            produtoEditandoId = id;
+            document.getElementById('cadastro-titulo').innerHTML = '✏️ Editar Produto';
+            document.getElementById('nome-produto').value = produto.nome;
+            document.getElementById('descricao-produto').value = produto.descricao;
+            document.getElementById('orientacao-produto').value = produto.orientacao;
+
+            imagemProdutoAtual = produto.imagem;
+
+            const preview = document.getElementById('preview-produto');
+            if (produto.imagem) {
+                preview.src = produto.imagem;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+
+            mostrarSecao('cadastro');
+        }
+
+        function excluirProduto(id) {
+            if (confirm('Tem certeza que deseja excluir este produto?')) {
+                produtos = produtos.filter(p => p.id !== id);
+
+                // Salvar usando Storage Manager se disponível
+                if (typeof DermPDFStorageAPI !== 'undefined') {
+                    DermPDFStorageAPI.save('produtos', produtos);
+                    DermPDFStorageAPI.markDirty();
+                } else {
+                    localStorage.setItem('dermpdf_produtos', JSON.stringify(produtos));
+                }
+
+                carregarListaProdutosEditor();
+                mostrarToast('Produto excluído com sucesso!', 'success');
+            }
+        }
+
+        function limparFormularioProduto() {
+            document.querySelector('#cadastro form').reset();
+            document.getElementById('preview-produto').style.display = 'none';
+            document.getElementById('preview-produto').src = '';
+            document.getElementById('cadastro-titulo').innerHTML = '➕ Cadastrar Novo Produto';
+            produtoEditandoId = null;
+            imagemProdutoAtual = null;
+        }
+
+        function handleImageUpload(input, type) {
+            const file = input.files[0];
+            if (!file) return;
+
+            // Validar tamanho do arquivo (máximo 2MB para evitar problemas)
+            if (file.size > 2 * 1024 * 1024) {
+                mostrarToast('A imagem deve ter no máximo 2MB', 'error');
+                input.value = '';
+                return;
+            }
+
+            // Validar tipo de arquivo
+            if (!file.type.match(/image\/(jpeg|jpg|png)/)) {
+                mostrarToast('Apenas imagens JPG ou PNG são aceitas', 'error');
+                input.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = function () {
+                    // Função para redimensionar mantendo proporção
+                    const resizeImage = (maxWidth, maxHeight, forceSquare = false) => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (forceSquare) {
+                            // Para produtos, criar imagem quadrada sem distorção
+                            const size = Math.min(maxWidth, maxHeight);
+                            canvas.width = size;
+                            canvas.height = size;
+
+                            // Calcular crop centralizado
+                            let sourceX = 0;
+                            let sourceY = 0;
+                            let sourceWidth = img.width;
+                            let sourceHeight = img.height;
+
+                            if (width > height) {
+                                sourceX = (width - height) / 2;
+                                sourceWidth = height;
+                            } else {
+                                sourceY = (height - width) / 2;
+                                sourceHeight = width;
+                            }
+
+                            // Desenhar com crop centralizado
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, size, size);
+                            ctx.drawImage(img, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, size, size);
+                        } else {
+                            // Manter proporção original
+                            const aspectRatio = width / height;
+
+                            if (width > maxWidth) {
+                                width = maxWidth;
+                                height = width / aspectRatio;
+                            }
+
+                            if (height > maxHeight) {
+                                height = maxHeight;
+                                width = height * aspectRatio;
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+
+                            // Desenhar com fundo branco para evitar transparência
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, width, height);
+                            ctx.drawImage(img, 0, 0, width, height);
+                        }
+
+                        return canvas.toDataURL('image/jpeg', 0.85);
+                    };
+
+                    let imageUrl;
+
+                    // Processar conforme o tipo com dimensões específicas
+                    if (type === 'logo') {
+                        // Logo: máximo 400x150, mantendo proporção
+                        imageUrl = resizeImage(400, 150, false);
+                        configuracao.logo = imageUrl;
+                        const preview = document.getElementById('preview-logo');
+                        if (preview) {
+                            preview.src = imageUrl;
+                            preview.style.display = 'block';
+                            preview.style.objectFit = 'contain';
+                        }
+                    } else if (type === 'produto') {
+                        // Produto: 300x300 quadrado com crop centralizado
+                        imageUrl = resizeImage(300, 300, true);
+                        imagemProdutoAtual = imageUrl;
+                        const preview = document.getElementById('preview-produto');
+                        if (preview) {
+                            preview.src = imageUrl;
+                            preview.style.display = 'block';
+                            preview.style.objectFit = 'cover';
+                        }
+                    } else if (type.startsWith('protetor-')) {
+                        // Imagens de protetor: máximo 600x400, mantendo proporção
+                        imageUrl = resizeImage(600, 400, false);
+                        const parts = type.split('-');
+                        const gender = parts[1];
+                        const field = parts[2];
+
+                        if (!conteudoPaginas.protetor) {
+                            conteudoPaginas.protetor = {
+                                feminino: { reaplicacao: '', img1: null },
+                                masculino: { reaplicacao: '', img1: null }
+                            };
+                        }
+
+                        const genderKey = gender === 'mulher' ? 'feminino' : 'masculino';
+
+                        if (conteudoPaginas.protetor[genderKey]) {
+                            conteudoPaginas.protetor[genderKey][field] = imageUrl;
+
+                            // Salvar imediatamente
+                            if (typeof DermPDFStorageAPI !== 'undefined') {
+                                DermPDFStorageAPI.save('paginas_padrao', conteudoPaginas);
+                            } else {
+                                localStorage.setItem('dermpdf_paginas_padrao', JSON.stringify(conteudoPaginas));
+                            }
+                        }
+
+                        const preview = document.getElementById(`preview-${type}`);
+                        if (preview) {
+                            preview.src = imageUrl;
+                            preview.style.display = 'block';
+                            preview.style.objectFit = 'contain';
+                        }
+                    } else if (type.startsWith('qtd-')) {
+                        // Imagens de quantidades: 200x200 quadrado
+                        imageUrl = resizeImage(200, 200, true);
+                        const itemId = type.replace('qtd-', '');
+                        const item = conteudoPaginas.quantidades.find(q => q.id === itemId);
+                        if (item) {
+                            item.imagem = imageUrl;
+
+                            // Salvar imediatamente
+                            if (typeof DermPDFStorageAPI !== 'undefined') {
+                                DermPDFStorageAPI.save('paginas_padrao', conteudoPaginas);
+                            } else {
+                                localStorage.setItem('dermpdf_paginas_padrao', JSON.stringify(conteudoPaginas));
+                            }
+                        }
+                        const preview = document.getElementById(`preview-${type}`);
+                        if (preview) {
+                            preview.src = imageUrl;
+                            preview.style.display = 'block';
+                            preview.style.objectFit = 'cover';
+                        }
+                    }
+
+                    mostrarToast('Imagem carregada com sucesso!', 'success');
+                };
+
+                img.onerror = function () {
+                    mostrarToast('Erro ao processar imagem', 'error');
+                    input.value = '';
+                };
+
+                img.src = e.target.result;
+            };
+
+            reader.onerror = function () {
+                mostrarToast('Erro ao ler arquivo', 'error');
+                input.value = '';
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // ==========================================
+        // SEÇÃO: GERADOR DE ORIENTAÇÃO
+        // ==========================================
+        function adicionarPeriodo(nomePeriodo) {
+            const key = nomePeriodo.toLowerCase();
+            if (rotina[key]) {
+                mostrarToast(`Período "${nomePeriodo}" já foi adicionado.`, 'warning');
+                return;
+            }
+            rotina[key] = [];
+            renderizarRotina();
+            mostrarToast(`Período "${nomePeriodo}" adicionado!`, 'success');
+        }
+
+        function adicionarPasso(periodoKey) {
+            if (rotina[periodoKey].length >= 5) {
+                mostrarToast('Máximo de 5 passos por período atingido.', 'error');
+                return;
+            }
+            rotina[periodoKey].push({ descricao: '', produtos: [] });
+            renderizarRotina();
+        }
+
+        function removerPasso(periodoKey, passoIndex) {
+            rotina[periodoKey].splice(passoIndex, 1);
+            renderizarRotina();
+        }
+
+        function removerPeriodo(periodoKey) {
+            if (confirm('Deseja remover este período da rotina?')) {
+                delete rotina[periodoKey];
+                renderizarRotina();
+                mostrarToast('Período removido!', 'success');
+            }
+        }
+
+        function updatePassoDescricao(periodoKey, passoIndex, value) {
+            rotina[periodoKey][passoIndex].descricao = value;
+        }
+
+        function renderizarRotina() {
+            const container = document.getElementById('rotina-container');
+            container.innerHTML = '';
+
+            const periodos = Object.keys(rotina);
+            if (periodos.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-claro); padding: 40px;">Nenhum período adicionado ainda. Clique nos botões acima para adicionar períodos à rotina.</p>';
+                return;
+            }
+
+            for (const periodoKey in rotina) {
+                const periodo = rotina[periodoKey];
+                const nomePeriodo = periodoKey.charAt(0).toUpperCase() + periodoKey.slice(1);
+                const iconePeriodo = periodoKey === 'manhã' ? '☀️' : periodoKey === 'tarde' ? '🌤️' : '🌙';
+
+                const periodoDiv = document.createElement('div');
+                periodoDiv.className = 'periodo-container';
+                periodoDiv.innerHTML = `
+                    <div class="periodo-header">
+                        <h3>${iconePeriodo} Rotina da ${nomePeriodo}</h3>
+                        <div>
+                            <button class="btn btn-primary" onclick="adicionarPasso('${periodoKey}')">➕ Adicionar Passo</button>
+                            <button class="btn btn-danger" onclick="removerPeriodo('${periodoKey}')" style="margin-left: 10px;">🗑️ Remover Período</button>
+                        </div>
+                    </div>
+                    <div id="passos-container-${periodoKey}"></div>
+                `;
+                container.appendChild(periodoDiv);
+
+                const passosContainer = document.getElementById(`passos-container-${periodoKey}`);
+
+                if (periodo.length === 0) {
+                    passosContainer.innerHTML = '<p style="text-align: center; color: var(--cor-texto-claro); padding: 20px;">Nenhum passo adicionado. Clique em "Adicionar Passo" para começar.</p>';
+                } else {
+                    periodo.forEach((passo, index) => {
+                        passosContainer.appendChild(criarElementoPasso(periodoKey, index, passo));
+                    });
+                }
+            }
+        }
+
+        function criarElementoPasso(periodoKey, passoIndex, passo) {
+            const passoDiv = document.createElement('div');
+            passoDiv.className = 'passo-container';
+            passoDiv.innerHTML = `
+                <div class="passo-header">
+                    <strong>${passoIndex + 1}º Passo</strong>
+                    <button class="btn btn-danger" onclick="removerPasso('${periodoKey}', ${passoIndex})" style="padding: 5px 10px;">✕</button>
+                </div>
+                <div class="form-group">
+                    <label>Descrição do Passo</label>
+                    <input type="text" class="form-control" value="${passo.descricao}" 
+                           oninput="updatePassoDescricao('${periodoKey}', ${passoIndex}, this.value)" 
+                           placeholder="Ex: Limpeza, Hidratação, Tratamento...">
+                </div>
+                <div class="form-group">
+                    <label>Adicionar Produtos (máximo 5)</label>
+                    <div class="autocomplete-container">
+                        <input type="text" class="form-control" 
+                               oninput="showAutocomplete(this, '${periodoKey}', ${passoIndex})" 
+                               onfocusout="hideAutocomplete(this)" 
+                               placeholder="Digite para buscar um produto...">
+                        <div class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div class="produtos-no-passo-lista">
+                    ${passo.produtos.map(p => `
+                        <div class="produto-item">
+                            <span>📦 ${p.nome}</span>
+                            <button onclick="removerProdutoDoPasso('${periodoKey}', ${passoIndex}, '${p.id}')" 
+                                    style="margin-left:auto; background:none; border:none; cursor:pointer; color:var(--cor-perigo); font-size: 1.2em;">
+                                🗑️
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            return passoDiv;
+        }
+
+        function showAutocomplete(input, periodoKey, passoIndex) {
+            const list = input.nextElementSibling;
+            const term = input.value.toLowerCase();
+            list.innerHTML = '';
+
+            if (term.length < 1) {
+                list.style.display = 'none';
+                return;
+            }
+
+            const produtosNoPasso = rotina[periodoKey][passoIndex].produtos.map(p => p.id);
+            const filtrados = produtos.filter(p =>
+                p.nome.toLowerCase().includes(term) && !produtosNoPasso.includes(p.id)
+            );
+
+            if (filtrados.length > 0) {
+                filtrados.forEach(p => {
+                    const item = document.createElement('div');
+                    item.className = 'autocomplete-item';
+                    item.innerHTML = `📦 ${p.nome}`;
+                    item.onmousedown = () => adicionarProdutoAoPasso(periodoKey, passoIndex, p.id, input);
+                    list.appendChild(item);
+                });
+                list.style.display = 'block';
+            } else {
+                list.innerHTML = '<div class="autocomplete-item" style="color: var(--cor-texto-claro); cursor: default;">Nenhum produto encontrado</div>';
+                list.style.display = 'block';
+            }
+        }
+
+        function hideAutocomplete(input) {
+            setTimeout(() => {
+                input.nextElementSibling.style.display = 'none';
+                input.value = '';
+            }, 200);
+        }
+
+        function adicionarProdutoAoPasso(periodoKey, passoIndex, produtoId, input) {
+            const passo = rotina[periodoKey][passoIndex];
+            if (passo.produtos.length >= 5) {
+                mostrarToast('Máximo de 5 produtos por passo atingido.', 'error');
+                return;
+            }
+
+            const produto = produtos.find(p => p.id === produtoId);
+            if (produto && !passo.produtos.find(p => p.id === produtoId)) {
+                passo.produtos.push(produto);
+                input.value = '';
+                renderizarRotina();
+                mostrarToast(`"${produto.nome}" adicionado ao passo!`, 'success');
+            }
+        }
+
+        function removerProdutoDoPasso(periodoKey, passoIndex, produtoId) {
+            const passo = rotina[periodoKey][passoIndex];
+            passo.produtos = passo.produtos.filter(p => p.id !== produtoId);
+            renderizarRotina();
+        }
+
+        function limparFormularioGerador() {
+            document.getElementById('nome-paciente').value = '';
+            document.getElementById('idade-paciente').value = '';
+            document.getElementById('observacoes-gerais').value = '';
+            document.getElementById('data-orientacao').valueAsDate = new Date();
+            document.getElementById('genero-paciente').value = 'feminino';
+            document.getElementById('incluir-protetor').checked = true;
+            document.getElementById('incluir-quantidades').checked = true;
+            rotina = {};
+            renderizarRotina();
+        }
+
+        // ==========================================
+            // SEÇÃO: GERAÇÃO DE PDF
+            // ==========================================
+            const introducaoTexto = `Cada pele é única e tem suas próprias necessidades, e esse cuidado individualizado é essencial para garantir os melhores resultados.
+
+Nossa pele é a nossa barreira de proteção contra o ambiente externo, que está sempre em constante mudança – variações climáticas, exposição solar, poluição e até o uso de medicamentos podem influenciar sua saúde e equilíbrio.
+
+Por isso, é importante observar qualquer alteração, como ressecamento, mudanças na textura ou o surgimento de lesões. Se você perceber algo diferente, agende uma nova consulta para que eu possa reavaliar sua pele e ajustar os cuidados conforme necessário.
+
+Estou à disposição para te acompanhar nessa jornada de autocuidado e saúde da pele. Qualquer dúvida, me chame!
+
+Lembre-se: cuidar da sua pele é mais do que uma rotina, é um ato de amor próprio. Quando nos dedicamos ao autocuidado, fortalecemos nossa autoestima e bem-estar, refletindo essa beleza em todas as áreas da nossa vida.
+
+Você merece esse carinho!`;
+
+            // Paleta / tokens visuais do padrão
+            const COR_DESTAQUE = { r: 198, g: 157, b: 107 }; // marrom/rose do modelo
+            const CINZA_TEXTO = { r: 60, g: 60, b: 60 };
+            const BG_CARD = { r: 252, g: 250, b: 248 };
+            const BORDA_CARD = { r: 240, g: 240, b: 240 };
+
+            function criarDocumentoPDF() {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+                const nomePaciente = document.getElementById('nome-paciente').value;
+                const idadePaciente = document.getElementById('idade-paciente').value;
+                const observacoes = document.getElementById('observacoes-gerais').value;
+                const genero = document.getElementById('genero-paciente').value;
+                const incluirProtetor = document.getElementById('incluir-protetor').checked;
+                const incluirQuantidades = document.getElementById('incluir-quantidades').checked;
+
+                if (!nomePaciente) {
+                    mostrarToast('Nome do paciente é obrigatório!', 'error');
+                    return null;
+                }
+
+                let y = 50;
+                const pageHeight = doc.internal.pageSize.height;
+                const pageWidth = doc.internal.pageSize.width;
+                const margin = 40;
+                const maxWidth = pageWidth - margin * 2;
+
+                const setColor = (c) => doc.setTextColor(c.r, c.g, c.b);
+
+                // ---------- helpers ----------
+                const drawFooter = () => {
+                    const finalY = pageHeight - 25;
+                    doc.setDrawColor(220, 220, 220);
+                    doc.line(margin, finalY - 8, maxWidth + margin, finalY - 8);
+                    doc.setFontSize(7);
+                    doc.setTextColor(150, 150, 150);
+                    doc.text(`${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}`, margin, finalY);
+                    doc.text(`${configuracao.nomeClinica || ''}`, pageWidth - margin, finalY, { align: 'right' });
+                    setColor({ r: 0, g: 0, b: 0 });
+                };
+
+                const checkPageBreak = (h = 120) => {
+                    if (y + h > pageHeight - 40) {
+                        drawFooter();
+                        doc.addPage();
+                        y = 50;
+                        return true;
+                    }
+                    return false;
+                };
+
+                const lineDestaque = () => {
+                    doc.setDrawColor(COR_DESTAQUE.r, COR_DESTAQUE.g, COR_DESTAQUE.b);
+                    doc.setLineWidth(0.6);
+                    doc.line(margin + 100, y, pageWidth - margin - 100, y);
+                };
+
+                const tituloCentro = (txt, size = 14, bold = true, color = COR_DESTAQUE) => {
+                    doc.setFontSize(size);
+                    doc.setFont(undefined, bold ? 'bold' : 'normal');
+                    setColor(color);
+                    doc.text(txt, pageWidth / 2, y, { align: 'center' });
+                    setColor({ r: 0, g: 0, b: 0 });
+                };
+
+                const box = (x, h = 25) => {
+                    doc.setDrawColor(COR_DESTAQUE.r, COR_DESTAQUE.g, COR_DESTAQUE.b);
+                    doc.setLineWidth(1);
+                    doc.setFillColor(BG_CARD.r, BG_CARD.g, BG_CARD.b);
+                    doc.roundedRect(margin, x - 5, maxWidth, h, 3, 3, 'FD');
+                };
+
+                // ========== CAPA / CABEÇALHO ==========
+                if (configuracao.logo) {
+                    try {
+                        // logo centralizado grande
+                        doc.addImage(configuracao.logo, 'JPEG', (pageWidth - 150) / 2, y, 150, 60);
+                        y += 70;
+                    } catch { y += 20; }
+                } else {
+                    y += 20;
+                }
+
+                lineDestaque(); y += 20;
+
+                // Nome profissional / especialidade / CRM
+                tituloCentro((configuracao.nomeProfissional || 'DRA. CAMILA FONSECA').toUpperCase(), 14, true);
+                y += 20;
+                doc.setFontSize(11); doc.setFont(undefined, 'normal');
+                setColor(CINZA_TEXTO);
+                doc.text(configuracao.especializacao || 'Dermatologia', pageWidth / 2, y, { align: 'center' });
+                y += 15;
+                doc.setFontSize(9);
+                doc.text(configuracao.crmProfissional || 'CRM/SC 31706', pageWidth / 2, y, { align: 'center' });
+                setColor({ r: 0, g: 0, b: 0 });
+
+                y += 20;
+                lineDestaque(); y += 30;
+
+                // Box paciente
+                box(y, 28);
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(50, 50, 50);
+                const tituloPaciente = `Paciente: ${nomePaciente.toUpperCase()}`;
+                doc.text(tituloPaciente, margin + 10, y + 12);
+                if (idadePaciente) {
+                    doc.setFont(undefined, 'normal');
+                    doc.text(` | Idade: ${idadePaciente} anos`, margin + 10 + doc.getTextWidth(tituloPaciente), y + 12);
+                }
+                setColor({ r: 0, g: 0, b: 0 });
+                y += 45;
+
+                // Título principal
+                tituloCentro('ROTINA DE SKINCARE PERSONALIZADA', 16, true);
+                y += 35;
+
+                // Introdução
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                setColor(CINZA_TEXTO);
+                introducaoTexto.split('\n\n').forEach(paragrafo => {
+                    if (!paragrafo.trim()) return;
+                    const linhas = doc.splitTextToSize(paragrafo.trim(), maxWidth - 20);
+                    checkPageBreak(linhas.length * 13 + 10);
+                    linhas.forEach(l => { doc.text(l, margin + 10, y); y += 13; });
+                    y += 8;
+                });
+                setColor({ r: 0, g: 0, b: 0 });
+                y += 10;
+
+                // ========== RESUMO DOS PASSOS (MANHÃ / NOITE) ==========
+                for (const periodoKey in rotina) {
+                    const nomePeriodo = periodoKey.charAt(0).toUpperCase() + periodoKey.slice(1);
+                    const passos = rotina[periodoKey];
+                    if (!passos || passos.length === 0) continue;
+
+                    // Título da seção
+                    checkPageBreak(60 + passos.length * 20);
+                    doc.setFontSize(12);
+                    doc.setFont(undefined, 'bold');
+                    setColor(COR_DESTAQUE);
+                    doc.text(`ROTINA DE SKINCARE PERSONALIZADA`, pageWidth / 2, y, { align: 'center' });
+                    y += 18;
+                    doc.text(`PELA ${nomePeriodo.toUpperCase()}`, pageWidth / 2, y, { align: 'center' });
+                    setColor({ r: 0, g: 0, b: 0 });
+                    y += 25;
+
+                    // Listagem dos passos (resumo)
+                    doc.setFontSize(9); doc.setFont(undefined, 'bold');
+                    passos.forEach((passo, i) => {
+                        const numero = `${i + 1}º PASSO:`;
+                        const desc = (passo.descricao || '—').toUpperCase();
+                        doc.text(numero, margin, y);
+                        doc.text(desc, margin + 65, y);
+                        y += 18;
+                    });
+
+                    y += 10;
+                }
+
+                drawFooter();
+
+                // ========== DETALHES ==========
+                doc.addPage();
+                y = 50;
+
+                doc.setFontSize(11);
+                setColor(COR_DESTAQUE);
+                doc.text('DRA. CAMILA FONSECA', pageWidth / 2, y, { align: 'center' });
+                y += 15;
+                doc.text('Dermatologia', pageWidth / 2, y, { align: 'center' });
+                setColor({ r: 0, g: 0, b: 0 });
+                y += 30;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Paciente: ${nomePaciente.toUpperCase()}`, margin, y);
+                y += 25;
+
+                for (const periodoKey in rotina) {
+                    const nomePeriodo = periodoKey.charAt(0).toUpperCase() + periodoKey.slice(1);
+                    const passos = rotina[periodoKey];
+                    if (!passos || passos.length === 0) continue;
+
+                    checkPageBreak(50);
+                    doc.setFontSize(11);
+                    doc.setFont(undefined, 'bold');
+                    setColor(COR_DESTAQUE);
+                    doc.text('ROTINA DE SKINCARE PERSONALIZADA', pageWidth / 2, y, { align: 'center' });
+                    y += 18;
+                    doc.text(`PELA ${nomePeriodo.toUpperCase()}`, pageWidth / 2, y, { align: 'center' });
+                    setColor({ r: 0, g: 0, b: 0 });
+                    y += 22;
+
+                    passos.forEach((passo, i) => {
+                        checkPageBreak(40);
+                        doc.setFontSize(9);
+                        doc.setFont(undefined, 'bold');
+                        doc.text(`${i + 1}º PASSO: ${(passo.descricao || 'LIMPEZA').toUpperCase()}`, margin, y);
+                        y += 16;
+
+                        doc.setFont(undefined, 'normal');
+                        doc.setFontSize(8);
+
+                        if (passo.produtos && passo.produtos.length) {
+                            const prefixo = (nomePeriodo === 'Manhã') ? 'Pela manhã' : (nomePeriodo === 'Noite') ? 'Pela noite' : 'Aplicar';
+                            doc.text(`${prefixo}${i === 0 ? ', lavar o rosto com água' : ', aplicar'}`, margin, y);
+                            y += 12;
+
+                            passo.produtos.forEach(p => {
+                                checkPageBreak(120);
+
+                                // card do produto
+                                doc.setDrawColor(BORDA_CARD.r, BORDA_CARD.g, BORDA_CARD.b);
+                                doc.setFillColor(BG_CARD.r, BG_CARD.g, BG_CARD.b);
+                                doc.roundedRect(margin, y - 5, maxWidth, 100, 3, 3, 'FD');
+
+                                let blocoY = y;
+                                let textX = margin + 12;
+
+                                // imagem (opcional)
+                                if (p.imagem) {
+                                    try {
+                                        doc.addImage(p.imagem, 'JPEG', margin + 12, blocoY + 6, 50, 50);
+                                        textX = margin + 72;
+                                    } catch { }
+                                }
+
+                                // nome
+                                doc.setFontSize(9);
+                                doc.setFont(undefined, 'bold');
+                                doc.text(`• ${p.nome}`, textX, blocoY + 14);
+
+                                // descrição
+                                doc.setFontSize(7);
+                                doc.setFont(undefined, 'normal');
+                                const desc = doc.splitTextToSize(p.descricao || '', maxWidth - (textX - margin) - 12);
+                                doc.text(desc, textX, blocoY + 27);
+
+                                // orientação
+                                doc.setFont(undefined, 'italic');
+                                const orient = doc.splitTextToSize(p.orientacao || '', maxWidth - (textX - margin) - 12);
+                                doc.text(orient, textX, blocoY + 27 + (desc.length * 9));
+
+                                y = blocoY + 105;
+                            });
+                        } else {
+                            doc.text('Nenhum produto adicionado para este passo.', margin, y);
+                            y += 18;
+                        }
+                        y += 4;
+                    });
+
+                    y += 8;
+                }
+
+                // Observações
+                if (observacoes) {
+                    checkPageBreak(80);
+                    doc.setFontSize(10);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('OBSERVAÇÕES ADICIONAIS', margin, y);
+                    y += 14;
+                    doc.setFontSize(8);
+                    doc.setFont(undefined, 'normal');
+                    const obs = doc.splitTextToSize(observacoes, maxWidth);
+                    doc.text(obs, margin, y);
+                }
+
+                drawFooter();
+
+                // páginas adicionais
+                if (incluirProtetor) adicionarPaginaProtetorSolar(doc, genero);
+                if (incluirQuantidades) adicionarPaginaQuantidades(doc);
+
+                return doc;
+            }
+
+            function adicionarPaginaProtetorSolar(doc, genero) {
+                doc.addPage();
+                let y = 50;
+                const pageWidth = doc.internal.pageSize.width;
+                const pageHeight = doc.internal.pageSize.height;
+                const margin = 40;
+                const maxWidth = pageWidth - margin * 2;
+
+                // cabeçalho
+                doc.setFontSize(11); setColor(COR_DESTAQUE);
+                doc.text('DRA. CAMILA FONSECA', pageWidth / 2, y, { align: 'center' });
+                y += 15; doc.text('Dermatologia', pageWidth / 2, y, { align: 'center' });
+                y += 12; doc.setFontSize(8); doc.text('CRM/SC 31706', pageWidth / 2, y, { align: 'center' });
+                setColor({ r: 0, g: 0, b: 0 }); y += 35;
+
+                // título
+                doc.setFontSize(14); doc.setFont(undefined, 'bold'); setColor(COR_DESTAQUE);
+                doc.text('PROTEÇÃO SOLAR - ORIENTAÇÕES', pageWidth / 2, y, { align: 'center' });
+                setColor({ r: 0, g: 0, b: 0 }); y += 38;
+
+                // quantidade ideal
+                doc.setFontSize(11); doc.setFont(undefined, 'bold');
+                doc.text('QUANTIDADE IDEAL DO PROTETOR SOLAR', margin, y); y += 18;
+                doc.setFontSize(9); doc.setFont(undefined, 'normal');
+                doc.text('Regra dos 3 dedos: Aplicar a quantidade equivalente a 3 dedos de protetor solar', margin, y);
+                y += 38;
+
+                // reaplicação
+                doc.setFontSize(11); doc.setFont(undefined, 'bold');
+                doc.text('REAPLICAÇÃO DO PROTETOR SOLAR', margin, y); y += 18;
+                doc.setFontSize(9); doc.setFont(undefined, 'normal');
+                const textoReaplicacao = (conteudoPaginas.protetor?.[genero]?.reaplicacao) || '';
+                const linhas = doc.splitTextToSize(textoReaplicacao, maxWidth);
+                doc.text(linhas, margin, y);
+                y += linhas.length * 12 + 20;
+
+                // imagem opcional
+                const img = conteudoPaginas.protetor?.[genero]?.img1;
+                if (img) {
+                    try {
+                        const maxImgWidth = 260;
+                        const maxImgHeight = 180;
+                        const x = (pageWidth - maxImgWidth) / 2;
+                        if (y + maxImgHeight > pageHeight - 60) { // quebra se apertado
+                            const finalY = pageHeight - 25;
+                            doc.setDrawColor(220, 220, 220);
+                            doc.line(margin, finalY - 8, maxWidth + margin, finalY - 8);
+                            doc.setFontSize(7); doc.setTextColor(150, 150, 150);
+                            doc.text(`${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}`, margin, finalY);
+                            doc.text(`${configuracao.nomeClinica || ''}`, pageWidth - margin, finalY, { align: 'right' });
+                            doc.addPage(); y = 50;
+                        }
+                        doc.addImage(img, 'JPEG', x, y, maxImgWidth, maxImgHeight);
+                    } catch { }
+                }
+
+                // rodapé
+                const finalY = pageHeight - 25;
+                doc.setDrawColor(220, 220, 220);
+                doc.line(margin, finalY - 8, maxWidth + margin, finalY - 8);
+                doc.setFontSize(7); doc.setTextColor(150, 150, 150);
+                doc.text(`${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}`, margin, finalY);
+                doc.text(`${configuracao.nomeClinica || ''}`, pageWidth - margin, finalY, { align: 'right' });
+            }
+
+            function adicionarPaginaQuantidades(doc) {
+                doc.addPage();
+                let y = 50;
+                const pageWidth = doc.internal.pageSize.width;
+                const pageHeight = doc.internal.pageSize.height;
+                const margin = 40;
+                const maxWidth = pageWidth - margin * 2;
+
+                // cabeçalho
+                doc.setFontSize(11); setColor(COR_DESTAQUE);
+                doc.text('DRA. CAMILA FONSECA', pageWidth / 2, y, { align: 'center' });
+                y += 15; doc.text('Dermatologia', pageWidth / 2, y, { align: 'center' });
+                y += 12; doc.setFontSize(8); doc.text('CRM/SC 31706', pageWidth / 2, y, { align: 'center' });
+                setColor({ r: 0, g: 0, b: 0 }); y += 35;
+
+                // título
+                doc.setFontSize(14); doc.setFont(undefined, 'bold'); setColor(COR_DESTAQUE);
+                doc.text('QUANTIDADE IDEAL DE SKINCARE', pageWidth / 2, y, { align: 'center' });
+                setColor({ r: 0, g: 0, b: 0 }); y += 32;
+
+                const itens = conteudoPaginas.quantidades || [];
+
+                itens.forEach(item => {
+                    if (y + 100 > pageHeight - 60) {
+                        // rodapé antes da quebra
+                        const finalY = pageHeight - 25;
+                        doc.setDrawColor(220, 220, 220);
+                        doc.line(margin, finalY - 8, maxWidth + margin, finalY - 8);
+                        doc.setFontSize(7); doc.setTextColor(150, 150, 150);
+                        doc.text(`${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}`, margin, finalY);
+                        doc.text(`${configuracao.nomeClinica || ''}`, pageWidth - margin, finalY, { align: 'right' });
+                        setColor({ r: 0, g: 0, b: 0 });
+
+                        doc.addPage(); y = 50;
+                    }
+
+                    // card
+                    doc.setDrawColor(BORDA_CARD.r, BORDA_CARD.g, BORDA_CARD.b);
+                    doc.setFillColor(BG_CARD.r, BG_CARD.g, BG_CARD.b);
+                    doc.roundedRect(margin, y - 5, maxWidth, 84, 3, 3, 'FD');
+
+                    let textX = margin + 12;
+
+                    // imagem opcional (quadrada)
+                    if (item.imagem) {
+                        try { doc.addImage(item.imagem, 'JPEG', margin + 12, y, 50, 50); textX += 62; } catch { }
+                    }
+
+                    // título
+                    doc.setFontSize(10); doc.setFont(undefined, 'bold'); setColor(COR_DESTAQUE);
+                    doc.text(item.titulo || '', textX, y + 12);
+                    setColor({ r: 0, g: 0, b: 0 });
+
+                    // quantidade
+                    doc.setFontSize(9); doc.setFont(undefined, 'bold');
+                    doc.text(item.quantidade || '', textX, y + 27);
+
+                    // descrição
+                    doc.setFontSize(8); doc.setFont(undefined, 'normal');
+                    const descLines = doc.splitTextToSize(item.desc || '', maxWidth - (textX - margin) - 12);
+                    doc.text(descLines, textX, y + 40);
+
+                    y += 88;
+                });
+
+                // rodapé
+                const finalY = pageHeight - 25;
+                doc.setDrawColor(220, 220, 220);
+                doc.line(margin, finalY - 8, maxWidth + margin, finalY - 8);
+                doc.setFontSize(7); doc.setTextColor(150, 150, 150);
+                doc.text(`${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}`, margin, finalY);
+                doc.text(`${configuracao.nomeClinica || ''}`, pageWidth - margin, finalY, { align: 'right' });
+            }
+
+            // util local (usa escopo de criarDocumento/adicionar* quando chamado lá)
+            function setColor(c) { /* no-op aqui para escopo global */ }
+
+        
+
+        function salvarELimparOrientacao() {
+            const doc = criarDocumentoPDF();
+            if (!doc) return;
+
+            const nomePaciente = document.getElementById('nome-paciente').value;
+            const dataOrientacao = new Date(document.getElementById('data-orientacao').value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+
+            salvarNoHistorico(nomePaciente, dataOrientacao, doc.output('datauristring'));
+            limparFormularioGerador();
+            mostrarToast('Orientação salva no histórico e formulário limpo!', 'success');
+        }
+
+        function gerarPDF(baixar = true) {
+            const doc = criarDocumentoPDF();
+            if (!doc) return;
+
+            const nomePaciente = document.getElementById('nome-paciente').value;
+            const dataOrientacao = new Date(document.getElementById('data-orientacao').value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+
+            salvarNoHistorico(nomePaciente, dataOrientacao, doc.output('datauristring'));
+
+            if (baixar) {
+                const nomeArquivo = `orientacao_${nomePaciente.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
+                doc.save(nomeArquivo);
+                fecharPreviewModal();
+                mostrarToast('PDF gerado e baixado com sucesso!', 'success');
+            }
+        }
+
+        // ==========================================
+        // SEÇÃO: HISTÓRICO
+        // ==========================================
+        function salvarNoHistorico(nomePaciente, data, pdfBlob) {
+            // Carregar histórico existente
+            let historico = [];
+
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                const historicoSalvo = DermPDFStorageAPI.load('historico');
+                if (historicoSalvo && Array.isArray(historicoSalvo)) {
+                    historico = historicoSalvo;
+                }
+            } else {
+                const historicoSalvo = localStorage.getItem('dermpdf_historico');
+                if (historicoSalvo) {
+                    try {
+                        const parsed = JSON.parse(historicoSalvo);
+                        if (Array.isArray(parsed)) {
+                            historico = parsed;
+                        }
+                    } catch (e) {
+                        console.error('Erro ao carregar histórico:', e);
+                    }
+                }
+            }
+
+            // Garantir que historico é um array
+            if (!Array.isArray(historico)) {
+                historico = [];
+            }
+
+            // Criar novo item
+            const novoItem = {
+                id: `hist_${Date.now()}`,
+                paciente: nomePaciente,
+                data: data,
+                pdfBlob: pdfBlob,
+                timestamp: new Date().toISOString()
+            };
+
+            // Adicionar ao início
+            historico.unshift(novoItem);
+
+            // Manter apenas os últimos 30 registros
+            if (historico.length > 30) {
+                historico = historico.slice(0, 30);
+            }
+
+            // Salvar
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                DermPDFStorageAPI.save('historico', historico);
+            } else {
+                localStorage.setItem('dermpdf_historico', JSON.stringify(historico));
+            }
+
+            carregarHistorico();
+        }
+
+        function carregarHistorico() {
+            const container = document.getElementById('lista-historico');
+            if (!container) return;
+
+            let historico = [];
+
+            // Carregar histórico
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                const historicoSalvo = DermPDFStorageAPI.load('historico');
+                if (historicoSalvo && Array.isArray(historicoSalvo)) {
+                    historico = historicoSalvo;
+                }
+            } else {
+                const historicoSalvo = localStorage.getItem('dermpdf_historico');
+                if (historicoSalvo) {
+                    try {
+                        const parsed = JSON.parse(historicoSalvo);
+                        if (Array.isArray(parsed)) {
+                            historico = parsed;
+                        }
+                    } catch (e) {
+                        console.error('Erro ao parsear histórico:', e);
+                    }
+                }
+            }
+
+            // Garantir que é um array
+            if (!Array.isArray(historico)) {
+                historico = [];
+            }
+
+            if (historico.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-claro); padding: 40px;">Nenhum PDF foi gerado ainda.</p>';
+                return;
+            }
+
+            container.innerHTML = historico.map(item => `
+                <div class="product-card" style="align-items:center;">
+                    <div class="product-info" style="flex: 1;">
+                        <h3>👤 ${item.paciente}</h3>
+                        <p>📅 Data da orientação: ${item.data}</p>
+                        ${item.timestamp ? `<p style="font-size: 12px; color: var(--cor-texto-claro);">Gerado em: ${new Date(item.timestamp).toLocaleString('pt-BR')}</p>` : ''}
+                    </div>
+                    <div class="product-actions">
+                        <button class="btn btn-secondary" onclick="visualizarPDF('${item.id}')">👁️ Visualizar</button>
+                        <button class="btn btn-primary" onclick="baixarPDF('${item.id}')">📥 Baixar</button>
+                        <button class="btn btn-danger" onclick="excluirDoHistorico('${item.id}')">🗑️ Excluir</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function carregarHistoricoAvancado() {
+            // Tentar carregar do Storage Manager
+            let historico = DermPDFStorageAPI.load('historico');
+
+            // Se não existir ou não for array, inicializar
+            if (!historico || !Array.isArray(historico)) {
+                // Tentar migrar do localStorage antigo
+                const historicoAntigo = localStorage.getItem('dermpdf_historico');
+                if (historicoAntigo) {
+                    try {
+                        const parsed = JSON.parse(historicoAntigo);
+                        if (Array.isArray(parsed)) {
+                            historico = parsed;
+                            DermPDFStorageAPI.save('historico', historico);
+                        } else {
+                            historico = [];
+                        }
+                    } catch (e) {
+                        console.error('Erro ao migrar histórico:', e);
+                        historico = [];
+                    }
+                } else {
+                    historico = [];
+                }
+
+                // Salvar array vazio se necessário
+                DermPDFStorageAPI.save('historico', historico);
+            }
+
+            carregarHistorico();
+        }
+
+        function visualizarPDF(id) {
+            let historico = [];
+
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                historico = DermPDFStorageAPI.load('historico') || [];
+            } else {
+                const historicoSalvo = localStorage.getItem('dermpdf_historico');
+                if (historicoSalvo) {
+                    try {
+                        historico = JSON.parse(historicoSalvo);
+                    } catch (e) {
+                        console.error('Erro ao carregar histórico:', e);
+                    }
+                }
+            }
+
+            if (!Array.isArray(historico)) {
+                historico = [];
+            }
+
+            const item = historico.find(h => h.id === id);
+            if (item && item.pdfBlob) {
+                const pdfWindow = window.open("");
+                pdfWindow.document.write(`
+                    <html>
+                        <head><title>PDF - ${item.paciente}</title></head>
+                        <body style="margin:0;">
+                            <iframe width='100%' height='100%' src='${item.pdfBlob}' style="border:none;"></iframe>
+                        </body>
+                    </html>
+                `);
+            }
+        }
+
+        function baixarPDF(id) {
+            let historico = [];
+
+            if (typeof DermPDFStorageAPI !== 'undefined') {
+                historico = DermPDFStorageAPI.load('historico') || [];
+            } else {
+                const historicoSalvo = localStorage.getItem('dermpdf_historico');
+                if (historicoSalvo) {
+                    try {
+                        historico = JSON.parse(historicoSalvo);
+                    } catch (e) {
+                        console.error('Erro ao carregar histórico:', e);
+                    }
+                }
+            }
+
+            if (!Array.isArray(historico)) {
+                historico = [];
+            }
+
+            const item = historico.find(h => h.id === id);
+            if (item && item.pdfBlob) {
+                const link = document.createElement('a');
+                link.href = item.pdfBlob;
+                link.download = `orientacao_${item.paciente.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
+                link.click();
+                mostrarToast('PDF baixado com sucesso!', 'success');
+            }
+        }
+
+        function excluirDoHistorico(id) {
+            if (confirm('Tem certeza que deseja excluir este item do histórico?')) {
+                let historico = [];
+
+                if (typeof DermPDFStorageAPI !== 'undefined') {
+                    historico = DermPDFStorageAPI.load('historico') || [];
+                } else {
+                    const historicoSalvo = localStorage.getItem('dermpdf_historico');
+                    if (historicoSalvo) {
+                        try {
+                            historico = JSON.parse(historicoSalvo);
+                        } catch (e) {
+                            console.error('Erro ao carregar histórico:', e);
+                        }
+                    }
+                }
+
+                if (!Array.isArray(historico)) {
+                    historico = [];
+                }
+
+                historico = historico.filter(h => h.id !== id);
+
+                if (typeof DermPDFStorageAPI !== 'undefined') {
+                    DermPDFStorageAPI.save('historico', historico);
+                } else {
+                    localStorage.setItem('dermpdf_historico', JSON.stringify(historico));
+                }
+
+                carregarHistorico();
+                mostrarToast('Item excluído do histórico!', 'success');
+            }
+        }
+
+        // ==========================================
+        // PREVIEW DO PDF
+        // ==========================================
+        function mostrarPreviewPDF() {
+            const nomePaciente = document.getElementById('nome-paciente').value;
+
+            if (!nomePaciente) {
+                mostrarToast('Por favor, preencha o nome do paciente!', 'error');
+                return;
+            }
+
+            const previewArea = document.getElementById('preview-render-area');
+            gerarPreviewHTML().then(html => {
+                previewArea.innerHTML = html;
+                document.getElementById('modal-preview').style.display = 'flex';
+            });
+        }
+
+        async function gerarPreviewHTML() {
+            const nomePaciente = document.getElementById('nome-paciente').value;
+            const idadePaciente = document.getElementById('idade-paciente').value;
+            const dataOrientacao = new Date(document.getElementById('data-orientacao').value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+            const observacoes = document.getElementById('observacoes-gerais').value;
+            const incluirProtetor = document.getElementById('incluir-protetor').checked;
+            const incluirQuantidades = document.getElementById('incluir-quantidades').checked;
+            const genero = document.getElementById('genero-paciente').value;
+
+            let html = `<div style="font-family: 'Segoe UI', sans-serif; font-size: 12pt; line-height: 1.6; color: #333;">`;
+
+            // Cabeçalho
+            if (configuracao.logo) {
+                html += `<div style="text-align:center; margin-bottom: 30px;"><img src="${configuracao.logo}" style="max-width: 200px; max-height: 80px;"></div>`;
+            }
+
+            html += `<h1 style="text-align:center; font-size: 22pt; margin-bottom: 30px; color: #c69d6b;">ROTINA DE SKINCARE</h1>`;
+            html += `<div style="border: 1px solid #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 30px;">`;
+            html += `<p><strong>Paciente:</strong> ${nomePaciente}</p>`;
+            if (idadePaciente) html += `<p><strong>Idade:</strong> ${idadePaciente} anos</p>`;
+            html += `<p><strong>Data:</strong> ${dataOrientacao}</p>`;
+            html += `</div>`;
+
+            html += `<div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 30px;">`;
+            html += `<p style="font-style: italic; color: #666;">${introducaoTexto.replace(/\n/g, '<br>')}</p>`;
+            html += `</div>`;
+
+            // Rotinas
+            for (const periodoKey in rotina) {
+                const nomePeriodo = periodoKey.charAt(0).toUpperCase() + periodoKey.slice(1);
+                const iconePeriodo = periodoKey === 'manhã' ? '☀️' : periodoKey === 'tarde' ? '🌤️' : '🌙';
+
+                html += `<h2 style="text-align:center; font-size: 16pt; margin: 35px 0 25px; color: #c69d6b;">
+                         ${iconePeriodo} ROTINA DA ${nomePeriodo.toUpperCase()}</h2>`;
+
+                rotina[periodoKey].forEach((passo, index) => {
+                    html += `<div style="margin-bottom: 25px; padding: 20px; background: #f8f9fa; border-radius: 8px;">`;
+                    html += `<h3 style="font-size: 14pt; color: #333; margin-bottom: 15px;">
+                             ${index + 1}º Passo: ${passo.descricao || 'Sem descrição'}</h3>`;
+
+                    passo.produtos.forEach(produto => {
+                        html += `
+                            <div style="display:flex; gap:20px; margin: 20px 0; padding: 15px; background: white; border-radius: 8px; border: 1px solid #e9ecef;">
+                                ${produto.imagem ? `<img src="${produto.imagem}" style="width:100px; height:100px; object-fit:cover; border-radius:8px;">` : ''}
+                                <div style="flex: 1;">
+                                    <strong style="font-size:13pt; color:#c69d6b;">${produto.nome}</strong>
+                                    <p style="font-size:10pt; color:#666; margin: 8px 0;">${produto.descricao}</p>
+                                    <p style="font-size:10pt; font-style:italic; color:#333;">
+                                        <strong>Como usar:</strong> ${produto.orientacao}
+                                    </p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                });
+            }
+
+            // Observações
+            if (observacoes) {
+                html += `<div style="margin-top: 40px; padding: 20px; background: #fff3cd; border-radius: 8px; border: 1px solid #ffc107;">`;
+                html += `<h3 style="font-size: 14pt; color: #856404; margin-bottom: 10px;">📝 Observações Adicionais</h3>`;
+                html += `<p style="color: #856404;">${observacoes.replace(/\n/g, '<br>')}</p>`;
+                html += `</div>`;
+            }
+
+            // Página Protetor Solar
+            if (incluirProtetor) {
+                html += `<div style="page-break-before: always; padding-top: 50px;">`;
+                html += `<h2 style="text-align:center; font-size: 18pt; color: #c69d6b; margin-bottom: 30px;">
+                         ☀️ PROTEÇÃO SOLAR - ORIENTAÇÕES</h2>`;
+                html += `<div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">`;
+                html += `<h3 style="font-size: 14pt; color: #333;">QUANTIDADE IDEAL DO PROTETOR SOLAR</h3>`;
+                html += `<p style="margin-top: 10px;">📏 Regra dos 3 dedos: Aplicar a quantidade equivalente a 3 dedos de protetor.</p>`;
+                html += `</div>`;
+                html += `<div style="background: #f8f9fa; padding: 20px; border-radius: 8px;">`;
+                html += `<h3 style="font-size: 14pt; color: #333;">REAPLICAÇÃO DO PROTETOR SOLAR</h3>`;
+                const textoReaplicacao = conteudoPaginas.protetor[genero].reaplicacao;
+                html += `<p style="margin-top: 10px;">${textoReaplicacao}</p>`;
+                html += `</div>`;
+                if (conteudoPaginas.protetor[genero].img1) {
+                    html += `<div style="text-align: center; margin-top: 20px;">`;
+                    html += `<img src="${conteudoPaginas.protetor[genero].img1}" style="max-width: 300px; border-radius: 8px;">`;
+                    html += `</div>`;
+                }
+                html += `</div>`;
+            }
+
+            // Página Quantidades
+            if (incluirQuantidades) {
+                html += `<div style="page-break-before: always; padding-top: 50px;">`;
+                html += `<h2 style="text-align:center; font-size: 18pt; color: #c69d6b; margin-bottom: 30px;">
+                         💧 QUANTIDADE IDEAL DE SKINCARE</h2>`;
+
+                conteudoPaginas.quantidades.forEach(item => {
+                    html += `
+                        <div style="display:flex; gap:20px; margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                           ${item.imagem ? `<img src="${item.imagem}" style="width:80px; height:80px; object-fit:contain; border-radius:8px;">` : ''}
+                           <div style="flex: 1;">
+                                <h3 style="font-size: 13pt; color: #c69d6b; margin-bottom: 8px;">${item.titulo}</h3>
+                                <p style="font-weight: bold; color: #333; margin-bottom: 8px;">${item.quantidade}</p>
+                                <p style="font-size:10pt; color: #666;">${item.desc}</p>
+                           </div>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            }
+
+            // Rodapé
+            html += `<hr style="margin-top: 50px; border: none; border-top: 1px solid #e9ecef;">`;
+            html += `<p style="text-align:center; font-size:9pt; color:#999; margin-top: 20px;">`;
+            html += `${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}<br>`;
+            html += `${configuracao.nomeClinica || ''}<br>`;
+            html += `${configuracao.telefoneClinica || ''} | ${configuracao.emailClinica || ''}`;
+            html += `</p>`;
+
+            // Rodapé
+            html += `<hr style="margin-top: 50px; border: none; border-top: 1px solid #e9ecef;">`;
+            html += `<p style="text-align:center; font-size:9pt; color:#999; margin-top: 20px;">`;
+            html += `${configuracao.nomeProfissional || ''} - ${configuracao.crmProfissional || ''}<br>`;
+            html += `${configuracao.nomeClinica || ''}<br>`;
+            html += `${configuracao.telefoneClinica || ''} | ${configuracao.emailClinica || ''}`;
+            html += `</p>`;
+
+            html += `</div>`;
+            return html;
+        }
+
+        // ==========================================
+        // FUNÇÕES DO STORAGE MANAGER
+        // ==========================================
+        function criarBackupManual() {
+            if (typeof DermPDFStorageAPI === 'undefined') {
+                mostrarToast('Sistema de backup não disponível', 'error');
+                return;
+            }
+            const nome = prompt('Nome do backup:', `Backup_${new Date().toLocaleDateString('pt-BR')}`);
+            if (nome) {
+                DermPDFStorageAPI.createBackup(nome);
+                mostrarToast('Backup criado com sucesso!', 'success');
+            }
+        }
+
+        function exportarDados() {
+            if (typeof DermPDFStorageAPI === 'undefined') {
+                mostrarToast('Sistema de exportação não disponível', 'error');
+                return;
+            }
+            DermPDFStorageAPI.exportData('json');
+            mostrarToast('Dados exportados com sucesso!', 'success');
+        }
+
+        async function importarDados(file) {
+            if (!file) return;
+
+            if (typeof DermPDFStorageAPI === 'undefined') {
+                mostrarToast('Sistema de importação não disponível', 'error');
+                return;
+            }
+
+            if (confirm('Isso substituirá todos os dados atuais. Deseja continuar?')) {
+                try {
+                    await DermPDFStorageAPI.importData(file);
+                    mostrarToast('Dados importados com sucesso!', 'success');
+                    setTimeout(() => window.location.reload(), 2000);
+                } catch (error) {
+                    mostrarToast('Erro ao importar dados: ' + error.message, 'error');
+                }
+            }
+        }
+
+        function atualizarStatusArmazenamento() {
+            if (typeof DermPDFStorageAPI === 'undefined') return;
+
+            const info = DermPDFStorageAPI.getStorageInfo();
+            const settings = DermPDFStorageAPI.getSettings();
+            const statusDiv = document.getElementById('storage-status');
+
+            if (statusDiv) {
+                statusDiv.innerHTML = `
+                    📊 Uso: ${info.totalSizeMB} MB (${info.percentageUsed}%)
+                    | 💾 Auto-save: ${settings.autoSaveEnabled ? 'ON' : 'OFF'}
+                `;
+            }
+        }
+
+        // Atualizar status periodicamente
+        setInterval(atualizarStatusArmazenamento, 5000);
+
+        // ==========================================
+        // SISTEMA DE TEMPLATES
+        // ==========================================
+        function carregarListaTemplates() {
+            if (typeof DermPDFStorageAPI === 'undefined') return;
+
+            const templates = DermPDFStorageAPI.listTemplates();
+            const select = document.getElementById('template-select');
+
+            if (select) {
+                select.innerHTML = '<option value="">Selecione um template...</option>' +
+                    templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            }
+        }
+
+        function salvarComoTemplate() {
+            if (typeof DermPDFStorageAPI === 'undefined') {
+                mostrarToast('Sistema de templates não disponível', 'error');
+                return;
+            }
+
+            const nome = prompt('Nome do template:');
+            if (nome && rotina && Object.keys(rotina).length > 0) {
+                DermPDFStorageAPI.saveTemplate(nome, rotina);
+                mostrarToast('Template salvo com sucesso!', 'success');
+                carregarListaTemplates();
+            } else if (!nome) {
+                mostrarToast('Nome do template é obrigatório', 'error');
+            } else {
+                mostrarToast('Adicione períodos e passos antes de salvar como template', 'warning');
+            }
+        }
+
+        function carregarTemplate() {
+            if (typeof DermPDFStorageAPI === 'undefined') return;
+
+            const select = document.getElementById('template-select');
+            if (select.value) {
+                const template = DermPDFStorageAPI.loadTemplate(select.value);
+                if (template && template.rotina) {
+                    rotina = template.rotina;
+                    renderizarRotina();
+                    mostrarToast('Template carregado com sucesso!', 'success');
+                }
+            } else {
+                mostrarToast('Selecione um template', 'warning');
+            }
+        }
+    </script>
+</body>
+
+</html>
